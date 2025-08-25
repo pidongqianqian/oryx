@@ -436,7 +436,15 @@ func envRedisPassword() string {
 }
 
 func envRedisPort() string {
-	return os.Getenv("REDIS_PORT")
+	port := os.Getenv("REDIS_PORT")
+	// Handle Kubernetes/Docker injected environment variables like tcp://10.233.44.202:6379
+	if strings.Contains(port, "://") {
+		// Extract port from URL format
+		if lastColon := strings.LastIndex(port, ":"); lastColon != -1 {
+			port = port[lastColon+1:]
+		}
+	}
+	return port
 }
 
 func envRedisHost() string {
