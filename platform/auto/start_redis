@@ -18,9 +18,13 @@ mkdir -p /data/redis
 # 判断是否在 Docker 容器里（有些特征：/proc/1/cgroup 或 /.dockerenv 文件）
 if grep -qa docker /proc/1/cgroup || [ -f /.dockerenv ]; then
     echo "Detected Docker environment, running Redis in foreground"
-    echo "Testing with minimal Redis configuration"
-    # Start Redis with minimal configuration to test
+    echo "Testing with Redis persistence configuration"
+    # Start Redis with persistence enabled
     REDIS_CMD="redis-server --port 6379 --bind 0.0.0.0 --protected-mode no --dir /data/redis"
+    # Enable RDB persistence: save after 900s if 1 key changed, 300s if 10 keys, 60s if 10000 keys
+    REDIS_CMD="$REDIS_CMD --save 900 1 --save 300 10 --save 60 10000"
+    # Enable AOF persistence for better durability
+    REDIS_CMD="$REDIS_CMD --appendonly yes --appendfsync everysec"
     if [[ ! -z $REDIS_PASSWORD ]]; then 
         REDIS_CMD="$REDIS_CMD --requirepass $REDIS_PASSWORD"
     fi

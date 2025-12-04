@@ -10,6 +10,33 @@ cd ${WORK_DIR}
 APP_ARGS=$@
 echo "Run oryx with args: ${APP_ARGS}, WORK_DIR:${WORK_DIR}"
 
+# Mount S3FS if configured.
+if [[ ! -z "${S3FS_MOUNT}" ]]; then
+    echo "Mounting S3FS: ${S3FS_MOUNT}"
+    
+    # Parse S3FS mount parameters
+    # Expected format: S3FS_MOUNT="bucket|mountpoint|url|passwd_file"
+    # Example: S3FS_MOUNT="live-record-hz|/data/srs-s3-bucket|https://oss-cn-beijing-internal.aliyuncs.com|/etc/passwd-s3fs"
+    IFS='|' read -r S3FS_BUCKET S3FS_MOUNTPOINT S3FS_URL S3FS_PASSWD <<< "${S3FS_MOUNT}"
+    
+    # Create mount point if not exists
+    mkdir -p "${S3FS_MOUNTPOINT}"
+    
+    # Build s3fs command
+    S3FS_CMD="s3fs ${S3FS_BUCKET} ${S3FS_MOUNTPOINT} -o url=${S3FS_URL} -o allow_other -o umask=0000"
+    if [[ ! -z "${S3FS_PASSWD}" ]]; then
+        S3FS_CMD="${S3FS_CMD} -o passwd_file=${S3FS_PASSWD}"
+    fi
+    
+    echo "Executing: ${S3FS_CMD}"
+    eval ${S3FS_CMD}
+    if [[ $? -ne 0 ]]; then 
+        echo "Mount S3FS failed, but continue..."
+    else
+        echo "Mount S3FS ok"
+    fi
+fi
+
 # Start redis.
 bash auto/start_redis
 if [[ $? -ne 0 ]]; then echo "Start redis failed"; exit 1; fi

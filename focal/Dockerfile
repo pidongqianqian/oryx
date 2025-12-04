@@ -35,6 +35,13 @@ RUN echo "Before UPX for $TARGETARCH" && \
 # http://releases.ubuntu.com/focal/
 FROM ${ARCH}ubuntu:focal AS dist
 
+# Install s3fs-fuse for S3 bucket mounting
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update -y && \
+    apt-get install -y s3fs && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
  # certs: For HTTPS client, or failed as: x509: certificate signed by unknown authority
  # redis: For redis server and tools.
  # lego: For ACME client, request and renew the HTTPS certificate.
